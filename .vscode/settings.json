@@ -1,11 +1,7 @@
 {
   "terminal.integrated.env.windows": {
-    "PYTHONUTF8": "1",
-    "CLAUDE_CONFIG_DIR": "C:\\Users\\minhtam.nguyen\\.claude-demokit"
+    "PYTHONUTF8": "1"
   },
-  "claudeCode.environmentVariables": [
-    { "name": "CLAUDE_CONFIG_DIR", "value": "C:\\Users\\minhtam.nguyen\\.claude-demokit" }
-  ],
   "python.terminal.activateEnvironment": true,
   "python.terminal.activateEnvInCurrentTerminal": true,
   "python.envFile": "${workspaceFolder}/.env"
