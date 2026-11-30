@@ -1,0 +1,116 @@
+version: 2
+
+models:
+  - name: uc6_dim_sph_product_info
+    description: "One row per Sephora product (all categories): attributes, flags and prices in USD and EUR"
+    columns:
+      - name: product_id
+        description: "Product key (lower-cased); joins to uc6_fact_sph_reviews"
+      - name: product_name
+        description: "Product name"
+      - name: brand_id
+        description: "Brand id"
+      - name: brand_name
+        description: "Brand name"
+      - name: primary_category
+        description: "Primary category (Skincare, Makeup ...)"
+      - name: secondary_category
+        description: "Secondary category (Moisturizers, Cleansers ...)"
+      - name: tertiary_category
+        description: "Tertiary category"
+      - name: is_skincare
+        description: "1 if primary_category is Skincare, else 0"
+      - name: size
+        description: "Product size as printed (e.g. 1.7 oz / 50 mL)"
+      - name: variation_type
+        description: "Type of variation (Size, Color ...)"
+      - name: variation_value
+        description: "Value of the variation (100 mL, Golden Sand ...)"
+      - name: variation_desc
+        description: "Variation description"
+      - name: ingredients
+        description: "Ingredient list"
+      - name: highlights
+        description: "Product highlight tags"
+      - name: loves_count
+        description: "Number of people who marked the product as a favorite"
+      - name: avg_rating
+        description: "Average rating on the site (all reviews, not only the sample in the fact). Do not sum"
+      - name: review_count
+        description: "Number of reviews on the site (all reviews, not only the sample in the fact)"
+      - name: is_limited_edition
+        description: "1 = limited edition"
+      - name: is_new
+        description: "1 = new product"
+      - name: is_online_only
+        description: "1 = sold online only"
+      - name: is_out_of_stock
+        description: "1 = out of stock"
+      - name: is_sephora_exclusive
+        description: "1 = Sephora exclusive"
+      - name: child_count
+        description: "Number of variations of the product"
+      - name: price_usd
+        description: "List price in USD"
+      - name: sale_price_usd
+        description: "Sale price in USD; NULL when not on sale"
+      - name: value_price_usd
+        description: "Value price in USD (gift sets)"
+      - name: child_min_price_usd
+        description: "Lowest variation price in USD"
+      - name: child_max_price_usd
+        description: "Highest variation price in USD"
+      - name: is_on_sale
+        description: "1 if the product has a sale price, else 0"
+      - name: discount_rate
+        description: "1 - sale_price_usd / price_usd (4 decimals); NULL when not on sale"
+      - name: price_band
+        description: "List price band in USD: < 25, 25-50, 50-100, >= 100"
+      - name: price_eur
+        description: "List price in EUR (ref_exchange_rates)"
+      - name: sale_price_eur
+        description: "Sale price in EUR (ref_exchange_rates)"
+
+  - name: uc6_fact_sph_reviews
+    description: "One row per skincare review, with rating, feedback and reviewer profile at review time"
+    columns:
+      - name: review_key
+        description: "Review key: hash of author_id, product_id and submission_time"
+      - name: author_id
+        description: "Reviewer id. Distinct count only, do not sum"
+      - name: product_id
+        description: "Product key (lower-cased); joins to uc6_dim_sph_product_info"
+      - name: review_date
+        description: "Date the review was submitted; joins to the calendar"
+      - name: review_month
+        description: "First day of the review month"
+      - name: rating
+        description: "Rating given by the reviewer (1-5)"
+      - name: is_recommended
+        description: "1 = recommends the product, 0 = does not, NULL = not answered"
+      - name: helpfulness
+        description: "Share of positive feedback: pos / total feedback; NULL when no feedback. Average it, do not sum"
+      - name: total_feedback_count
+        description: "Number of feedback votes on the review"
+      - name: total_pos_feedback_count
+        description: "Number of positive feedback votes"
+      - name: total_neg_feedback_count
+        description: "Number of negative feedback votes"
+      - name: review_title
+        description: "Review title"
+      - name: review_text
+        description: "Review body (input for sentiment in step 7)"
+      - name: review_length
+        description: "Number of characters in review_text"
+      - name: skin_tone
+        description: "Reviewer skin tone at review time"
+      - name: skin_type
+        description: "Reviewer skin type at review time"
+      - name: eye_color
+        description: "Reviewer eye color at review time"
+      - name: hair_color
+        description: "Reviewer hair color at review time"
+      - name: price_usd
+        description: "Product price in USD at review time"
+      - name: price_eur
+        description: "Product price in EUR (ref_exchange_rates)"

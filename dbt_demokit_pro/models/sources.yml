@@ -61,3 +61,12 @@ sources:
       
       - name: ref_color_codes
         description: hex codes for color of products
+
+  - name: uc6_sephora_skincare_reviews
+    description: "Sephora skincare reviews and product info (masked), Parquet in s3://offy-bi-demo/data/offybi/sephora_skincare_reviews/"
+    schema: offybi
+    tables:
+      - name: uc6_sph_skincare_reviews
+        description: skincare review only
+      - name: uc6_sph_product_info
+        description: one row per product id, contain all category not just skincare
