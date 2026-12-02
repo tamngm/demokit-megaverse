@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Retail analytics demo: team uploads raw files to S3 → Athena raw tables (`src/loader`) → dbt (`dbt_demokit_pro`) → Power BI (`fabricspace/`). Every artifact carries its use-case prefix (`uc1_zara_sales`, `uc3_retail_fashion`). Windows + PowerShell; use `.venv\Scripts\python.exe`.
+Retail analytics demo: team uploads raw files to S3 → Athena raw tables (`src/loader`) → dbt (`dbt_demokit_pro`) → Power BI (`fabricspace/`). LLM enrichment tasks (`ai/`) read the dbt mart and write their results back to S3 as new raw data. Every artifact carries its use-case prefix (`uc1_zara_sales`, `uc3_retail_fashion`). Windows + PowerShell; use `.venv\Scripts\python.exe`.
 
 ## Rules that matter most
 - **Plan first.** Sessions start in plan mode (`.claude/settings.json`). Present files, commands and risks; change nothing until the user says "approved"/"go"/"execute". A request ending in "SUGGEST" never executes.
@@ -16,12 +16,19 @@ Retail analytics demo: team uploads raw files to S3 → Athena raw tables (`src/
 - Deleting or renaming a model → remove or rename its block in the folder's shared `.yml` in the same change.
 - uc3 files go in `models/*/uc3_retail_fashion/`, uc1 files in `models/*/uc1_zara_sales/`; never nest one use case inside another.
 - Flags from dates (`is_late`, …) → return NULL when an input date is NULL, not 0.
+- Working on an AI task (`ai/`) → read `docs/ai-tasks.md` first.
+- New AI task → copy `ai/<uc>/tasks/<uc>_task_template/` (never edit the template) to its own folder `ai/<uc>/tasks/<uc>_<short>_<name>/` (`task.yaml`, `prompt.md`, `output_schema.json`, `evals/cases.json`); shared code only in `ai/core/`, never dataset logic there.
+- Changing a task's `prompt.md`, `user_template` or `output_schema.json` → bump `prompt_version` in `task.yaml` and re-run `--mode eval`.
+- AI task `input_sql` → SELECT on `offybi_mart` only, and it follows the same SQL rules as dbt (`lower()` both sides, `NULLIF(trim(col), '')`).
+- AI task output → objects in `output_schema.json` have `required` + `additionalProperties: false`; before the first batch, its raw table needs a DDL in `src/loader/load_config/` AND a `sources.yml` entry.
+- Running AI tasks → `--dry-run` with `--mode eval` is free and local. `--mode eval`/`sample` call the Claude API (small cost): ask first. `--mode batch --yes` costs real money and writes to S3: the user runs it.
 - Checking dbt changes → `dbt parse` (local). `dbt run` / `dbt seed` / the loader touch Athena and S3: the user runs them, or they need explicit approval.
 - Git: branches `feat/<uc>-<desc>`, `fix/<desc>`, `docs/<desc>`; never commit to `main` (blocked by hook). Team git steps: `git-how-to.md`.
 
 ## Commands
 - Create raw tables: `.venv\Scripts\python.exe src\loader\create_athena_tbl.py <file.sql>` (the file's `DROP` lines recreate tables)
 - dbt (run inside `dbt_demokit_pro/`): `dbt parse` · `dbt seed -s <seed>` · `dbt run -s <model>+` · `dbt test -s <model>`
+- AI tasks (repo root): `.venv\Scripts\python.exe -m ai.core.runner --list` · `… <uc>/<task> --mode eval|sample|batch [--dry-run] [--limit N] [--yes]` · `… <uc>/<task> --resume <run_id>` (details: `docs/ai-tasks.md`)
 
 ## Reference
 @.claude/docs/data-platform.md

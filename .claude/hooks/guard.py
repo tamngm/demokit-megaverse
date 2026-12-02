@@ -16,8 +16,8 @@ READ_VERB = re.compile(
     r'\b(cat|type|gc|get-content|more|less|head|tail|select-string|sls|findstr|grep|rg|strings|bat|copy|cp)\b',
     re.IGNORECASE)
 SECRET_VAR_PRINT = re.compile(
-    r'(echo|print|write-output|write-host)\b.*(AWS_SECRET_ACCESS_KEY|AWS_ACCESS_KEY_ID|HF_TOKEN|GIT_PAT)'
-    r'|\$env:(AWS_SECRET_ACCESS_KEY|AWS_ACCESS_KEY_ID|HF_TOKEN|GIT_PAT)',
+    r'(echo|print|write-output|write-host)\b.*(AWS_SECRET_ACCESS_KEY|AWS_ACCESS_KEY_ID|HF_TOKEN|GIT_PAT|ANTHROPIC_API_KEY)'
+    r'|\$env:(AWS_SECRET_ACCESS_KEY|AWS_ACCESS_KEY_ID|HF_TOKEN|GIT_PAT|ANTHROPIC_API_KEY)',
     re.IGNORECASE)
 GIT_COMMIT = re.compile(r'\bgit\b[^|;&\n]*\bcommit\b')
 GIT_PUSH = re.compile(r'\bgit\b[^|;&\n]*\bpush\b[^|;&\n]*')
@@ -26,6 +26,7 @@ SECRET_PATTERNS = {
     'AWS secret access key': re.compile(r'(?i)aws_secret_access_key\s*[=:]\s*[\'"]?[A-Za-z0-9/+]{30,}'),
     'HuggingFace token': re.compile(r'\bhf_[A-Za-z0-9]{30,}'),
     'GitHub token': re.compile(r'\b(ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})'),
+    'Anthropic API key': re.compile(r'\bsk-ant-[A-Za-z0-9_-]{30,}'),
 }
 
 

@@ -39,5 +39,9 @@ image/
 Generated\ Files/
 
 notebook/*
+
+# AI task local runs (results, rejects, batch state)
+ai/_runs/
+ai/*/tasks/*/evals/cases_output.json
 /target/
 /logs/

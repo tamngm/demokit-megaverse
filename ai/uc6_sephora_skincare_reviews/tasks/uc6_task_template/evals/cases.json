@@ -1,0 +1,66 @@
+[
+  {
+    "id": "good_for_and_best_for_tags",
+    "note": "Real product. Two Good for tags (one maps to two codes); ingredient and label tags must be ignored. TODO: fill name, brand, categories and ingredients from uc6_dim_sph_product_info (the expected answer depends on highlights only).",
+    "input": {
+      "product_id": "P3333",
+      "product_name": "FILL FROM product_info",
+      "brand_id": 0,
+      "brand_name": "FILL FROM product_info",
+      "secondary_category": "FILL FROM product_info",
+      "tertiary_category": "FILL FROM product_info",
+      "highlights": "['Good for: Dullness/Uneven Texture', 'Clean + Planet Positive', 'AHA/Glycolic Acid', 'Good for: Acne/Blemishes', 'Salicylic Acid', 'Best for Oily, Combo, Normal Skin']",
+      "ingredients": "FILL FROM product_info"
+    },
+    "expected": {
+      "benefit_claims": ["DULLNESS", "TEXTURE", "ACNE"],
+      "claim_source": "highlights",
+      "best_for_skin_types": ["oily", "combination", "normal"],
+      "best_for_other": []
+    }
+  },
+  {
+    "id": "no_highlights_inferred",
+    "note": "Highlights empty: claims must be inferred from name + ingredients and flagged as inferred. Synthetic: replace with a real product whose highlights are NULL.",
+    "input": {
+      "product_id": "t_null",
+      "product_name": "Hydrating Hyaluronic Acid Serum",
+      "brand_id": 0,
+      "brand_name": "Test Brand",
+      "secondary_category": "Treatments",
+      "tertiary_category": "Face Serums",
+      "highlights": null,
+      "ingredients": "Water, Sodium Hyaluronate, Glycerin, Panthenol, Squalane"
+    },
+    "expected": {
+      "claim_source": "inferred",
+      "best_for_skin_types": [],
+      "best_for_other": []
+    },
+    "expected_contains": {
+      "benefit_claims": ["DRYNESS"]
+    }
+  },
+  {
+    "id": "tags_but_no_good_for",
+    "note": "Highlights present but no Good for tag: 'Salicylic Acid' is an ingredient tag, not a claim, so the source is inferred (ACNE from name + ingredients). Synthetic.",
+    "input": {
+      "product_id": "t_tags",
+      "product_name": "BHA Blemish Control Cleanser",
+      "brand_id": 0,
+      "brand_name": "Test Brand",
+      "secondary_category": "Cleansers",
+      "tertiary_category": "Face Wash & Cleansers",
+      "highlights": "['Vegan', 'Clean at Sephora', 'Salicylic Acid']",
+      "ingredients": "Water, Sodium Cocoyl Glycinate, Salicylic Acid, Glycerin, Niacinamide"
+    },
+    "expected": {
+      "claim_source": "inferred",
+      "best_for_skin_types": [],
+      "best_for_other": []
+    },
+    "expected_contains": {
+      "benefit_claims": ["ACNE"]
+    }
+  }
+]
