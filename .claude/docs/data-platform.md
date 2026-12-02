@@ -6,6 +6,7 @@
 | `data/offybi/<dataset>/raw/` | raw files uploaded by the team |
 | `data/offybi/<dataset>/staging/` | legacy cleaned parquet from the removed Python transformer (uc1 only) |
 | `data/offybi/retail_fashion/<table>/` | uc3 raw Parquet, one folder per table (`transactions_monthly/<YYYY-MM-01>/` per month) |
+| `data/offybi/<dataset>/ai/<task>/` | AI task results, one Parquet file per batch run (`<run_id>.parquet`); see `docs/ai-tasks.md` |
 | `data/offybi_mart/<model>/` | dbt mart tables |
 | `athena_results/` | Athena query output |
 
@@ -30,8 +31,8 @@ An Athena `LOCATION` is always a folder of files with one schema, never a single
 - uc5 mart (`models/mart/uc5_supplier_relation/`): `uc5_srm_dim_*` / `uc5_srm_fact_*` read `source('uc5_supplier_relation', ...)` (masked supplier quotes); the supplier, editor and supplier x editor dims read the work model `uc5_srm_supplier_editor_wk` (supplier list full-joined with the pairs in quote lines). Facts link on `quote_key` (`hash_key('oid', 'quote_number')`, macro in `macros/parsing/hash_key.sql`); every model starts with `SELECT DISTINCT` because the source has exact duplicate rows.
 
 ## Python and credentials
-- `src/` holds only `config.py` and the loader. `create_athena_tbl.py` (the only entry point) adds `src/` to `sys.path` for `import config`.
-- Python reads AWS keys and `ATHENA_*` settings from `.env` via `src/config.py`. dbt uses the AWS CLI profile `aws_demokit_pro` (`eu-west-1`).
+- `src/` holds only `config.py` and the loader. `create_athena_tbl.py` adds `src/` to `sys.path` for `import config`; `ai/core/` imports it as `from src import config`, which works because the runner is started from the repo root with `python -m ai.core.runner`.
+- Python reads AWS keys, `ATHENA_*` settings and `ANTHROPIC_API_KEY` from `.env` via `src/config.py`. dbt uses the AWS CLI profile `aws_demokit_pro` (`eu-west-1`).
 
 ## Known issues
 - `logs/dbt.log` is committed although generated.

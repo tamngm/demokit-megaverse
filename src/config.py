@@ -27,4 +27,6 @@ MS_CLIENT_ID = os.getenv('MS_CLIENT_ID')
 MS_CLIENT_SECRET = os.getenv('MS_CLIENT_SECRET')     # only for --mode app
 SP_SITE_URL = os.getenv('SP_SITE_URL')               # e.g. https://<tenant>.sharepoint.com/sites/<site>
 
-MASKING_KEY = os.getenv('MASKING_KEY')               # secret for src/tool/mask_dataset.py; same key = same masked values
+ANTHROPIC_API_KEY = os.getenv('ANTHROPIC_API_KEY')   # Claude API for ai/ tasks; the anthropic SDK reads it from the environment
+
+MASKING_KEY = os.getenv('MASKING_KEY')              # secret for src/tool/mask_dataset.py; same key = same masked values

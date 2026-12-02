@@ -169,7 +169,36 @@ dbt test -s <uc>_*               # if the models have tests
 - If a dbt command fails with `'charmap' codec can't decode byte ...`, a project file contains non-ASCII characters. Run `$env:PYTHONUTF8 = '1'` in the terminal first.
 - Check the mart tables in Athena: row counts, NULL keys, and a few totals compared with the source.
 
+## 6B. Commit, push and wait for the merge
+
+Steps 1 to 6 make one pull request: the raw tables, `sources.yml` and the dbt models of the use case. It is finished when this pull request is merged into `main`.
+
+```powershell
+.venv\Scripts\python.exe ci\check_pipeline.py      # the same rule checks as GitHub, run locally first
+git status                                          # check what changed: no .env, Parquet, CSV or raw data
+git add src\loader\load_config\<uc>_<dataset>.sql dbt_demokit_pro\models dbt_demokit_pro\seeds notebook\sample_<uc>_<dataset>.ipynb
+git commit -m "feat: add <uc> raw tables and mart models"
+git push -u origin feat/<uc>-<desc>
+```
+
+1. Open a pull request on GitHub, from your branch to `main`. Tick the manual items of the checklist in its description (see [Automatic checks](#automatic-checks-on-push-and-pull-request)).
+2. Wait for the **Checks** tab to turn green, and for a reviewer to approve.
+3. If changes are requested, fix them on the same branch, then commit and push again. The pull request updates by itself.
+4. When it is approved, merge it on GitHub. Then clean up:
+
+```powershell
+git switch main
+git pull origin main
+git branch -d feat/<uc>-<desc>
+```
+
+More git details: [git-how-to.md](../git-how-to.md).
+
+**Steps 7 and 8 go in a new branch**, created from the updated `main` after the merge: `git switch -c feat/<uc>-<desc>-ai` for AI enrichment, `feat/<uc>-<desc>-bi` for Power BI. Don't add them to the use-case branch: keep each pull request to one subject, so it can be reviewed and merged on its own.
+
 ## 7. Machine learning and AI enrichment
+
+*New branch: see the end of [step 6B](#6b-commit-push-and-wait-for-the-merge).*
 
 Some analyses need Python rather than SQL: sentiment on customer reviews, topic detection on social listening content, clustering, forecasting. Keep the same flow, so dbt and Power BI treat the output like any other raw table:
 
@@ -181,6 +210,8 @@ Some analyses need Python rather than SQL: sentiment on customer reviews, topic 
 Read credentials through `src/config.py`, never hard-coded. Write the model version or run date into the output table, so you can tell which run produced each row.
 
 ## 8. Power BI
+
+*New branch: see the end of [step 6B](#6b-commit-push-and-wait-for-the-merge).*
 
 Connect Power BI to the `offybi_mart` database in Athena and import only the `<uc>_dim_*` and `<uc>_fact_*` tables. Report files live in `fabricspace/`; the theme is in `theme/`.
 

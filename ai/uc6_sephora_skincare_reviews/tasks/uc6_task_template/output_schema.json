@@ -1,0 +1,31 @@
+{
+  "type": "object",
+  "properties": {
+    "benefit_claims": {
+      "description": "Skin concerns the product claims to treat. From the 'Good for' tags when there are any, otherwise inferred from name and ingredients (see claim_source).",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["ACNE", "DRYNESS", "OILINESS", "DARK_SPOTS", "ANTI_AGING", "DULLNESS", "PORES", "REDNESS",
+                 "SENSITIVITY", "TEXTURE", "DARK_CIRCLES", "LOSS_OF_FIRMNESS"]
+      }
+    },
+    "claim_source": {
+      "description": "highlights = from 'Good for' tags; inferred = no 'Good for' tag, guessed from name and ingredients; none = nothing could be inferred (benefit_claims is empty).",
+      "type": "string",
+      "enum": ["highlights", "inferred", "none"]
+    },
+    "best_for_skin_types": {
+      "description": "Skin types from highlights tags starting with 'Best for' (e.g. 'Best for Oily, Combo, Normal Skin'). Same values as uc6_fact_sph_reviews.skin_type. Empty list when there is no such tag.",
+      "type": "array",
+      "items": {"type": "string", "enum": ["dry", "oily", "combination", "normal"]}
+    },
+    "best_for_other": {
+      "description": "Other 'Best for' characteristics that are not a skin type (e.g. 'sensitive skin', 'mature skin'), lower case. Empty list when none.",
+      "type": "array",
+      "items": {"type": "string"}
+    }
+  },
+  "required": ["benefit_claims", "claim_source", "best_for_skin_types", "best_for_other"],
+  "additionalProperties": false
+}
