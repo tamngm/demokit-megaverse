@@ -1,0 +1,135 @@
+name: ai-batch-uc6
+
+# On demand only: Actions tab -> ai-batch-uc6 -> Run workflow   (or: gh workflow run ai-batch-uc6.yml -f task=... -f mode=...)
+# Runs one uc6 AI task (ai/uc6_sephora_skincare_reviews/tasks/<task>) on real mart rows:
+#   sample  up to 100 rows, Claude called one by one   -> offybi_mart.<athena_table>_sample (S3 <s3_prefix>_sample/)
+#   batch   new / changed rows as one Message Batch     -> offybi_mart.<athena_table>        (S3 <s3_prefix>/)
+# batch costs real money: its job waits for approval in the `ai-batch-uc6` environment.
+# Repository secrets: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, ANTHROPIC_API_KEY
+# Repository variables: AWS_REGION, ATHENA_OUTPUT_LOCATION, ATHENA_WORKGROUP, S3_BUCKET_NAME
+# Guide: docs/ai-tasks.md
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "uc6 task folder, e.g. uc6_sph_benefit_claims (or uc6_task_template to test)"
+        type: string
+        required: true
+      mode:
+        description: "sample = a few rows to test, batch = all mart rows (new / changed only)"
+        type: choice
+        options: [sample, batch]
+        default: sample
+      limit:
+        description: "sample only: number of rows (1-100)"
+        type: number
+        default: 5
+      resume_from_run:
+        description: "batch only, rarely needed: GitHub run id of a batch job that stopped (6 h limit) to finish it"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  actions: read          # download the artifact of an earlier run (resume)
+
+concurrency:
+  group: ai-batch-uc6-${{ inputs.task }}
+  cancel-in-progress: false
+
+env:
+  UC: uc6_sephora_skincare_reviews
+  TASK: ${{ inputs.task }}
+  PIP_PACKAGES: >-
+    anthropic==2.15.0 boto3==1.43.115 jsonschema==4.26.0 numpy==2.4.6 pandas==2.3.3
+    pyarrow==26.0.0 pyathena==3.34.0 python-dotenv==1.2.4 pyyaml==6.0.3
+
+jobs:
+  sample:
+    if: inputs.mode == 'sample'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ATHENA_OUTPUT_LOCATION: ${{ vars.ATHENA_OUTPUT_LOCATION }}
+      ATHENA_WORKGROUP: ${{ vars.ATHENA_WORKGROUP }}
+      S3_BUCKET_NAME: ${{ vars.S3_BUCKET_NAME }}
+      LIMIT: ${{ inputs.limit }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install $PIP_PACKAGES
+
+      - name: Check task
+        run: |
+          [[ "$TASK" =~ ^(uc6_sph_[a-z0-9_]+|uc6_task_template)$ ]] || { echo "task must be uc6_sph_* or uc6_task_template"; exit 1; }
+          [ -f "ai/$UC/tasks/$TASK/task.yaml" ] || { echo "no task at ai/$UC/tasks/$TASK"; exit 1; }
+
+      - name: Run sample
+        run: python -m ai.core.runner "$UC/$TASK" --mode sample --limit "$LIMIT"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-runs-${{ inputs.task }}-sample
+          path: ai/_runs/${{ inputs.task }}/
+          if-no-files-found: ignore
+
+  batch:
+    if: inputs.mode == 'batch'
+    runs-on: ubuntu-latest
+    environment: ai-batch-uc6          # required reviewer = approval before any cost
+    timeout-minutes: 350               # GitHub stops a job at 6 h; a stopped batch is finished with resume_from_run
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ATHENA_OUTPUT_LOCATION: ${{ vars.ATHENA_OUTPUT_LOCATION }}
+      ATHENA_WORKGROUP: ${{ vars.ATHENA_WORKGROUP }}
+      S3_BUCKET_NAME: ${{ vars.S3_BUCKET_NAME }}
+      RESUME_FROM: ${{ inputs.resume_from_run }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install $PIP_PACKAGES
+
+      - name: Check task
+        run: |
+          [[ "$TASK" =~ ^(uc6_sph_[a-z0-9_]+|uc6_task_template)$ ]] || { echo "task must be uc6_sph_* or uc6_task_template"; exit 1; }
+          [ -f "ai/$UC/tasks/$TASK/task.yaml" ] || { echo "no task at ai/$UC/tasks/$TASK"; exit 1; }
+          [[ -z "$RESUME_FROM" || "$RESUME_FROM" =~ ^[0-9]+$ ]] || { echo "resume_from_run must be a run id (digits)"; exit 1; }
+
+      - name: Get the stopped run's state (resume only)
+        if: inputs.resume_from_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ai-runs-${{ inputs.task }}-batch
+          path: ai/_runs/${{ inputs.task }}/
+          run-id: ${{ inputs.resume_from_run }}
+          github-token: ${{ github.token }}
+
+      - name: Run batch
+        run: |
+          if [ -n "$RESUME_FROM" ]; then
+            state=$(ls -1 ai/_runs/$TASK/*/state.json | sort | tail -n 1)
+            run_id=$(basename "$(dirname "$state")")
+            echo "Resuming $run_id"
+            python -m ai.core.runner "$UC/$TASK" --resume "$run_id"
+          else
+            python -m ai.core.runner "$UC/$TASK" --mode batch --yes
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-runs-${{ inputs.task }}-batch
+          path: ai/_runs/${{ inputs.task }}/
+          if-no-files-found: ignore

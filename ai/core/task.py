@@ -10,6 +10,10 @@ from jsonschema import Draft202012Validator
 AI_ROOT = Path(__file__).resolve().parents[1]   # the ai/ folder, where task folders live
 RUNS_DIR = AI_ROOT / '_runs'                      # local run output: results, rejects, batch state (git-ignored)
 
+SAMPLE_SUFFIX = '_sample'                         # sample runs: own S3 folder and own Athena table
+SAMPLE_MAX_ROWS = 100
+ATHENA_TABLE = re.compile(r'^offybi_mart\.\w*_ai_\w+$')
+
 PLACEHOLDER = re.compile(r'\{\{\s*(\w+)\s*\}\}')
 REQUIRED_KEYS = ['name', 'description', 'grain', 'key_columns', 'prompt_version', 'model', 'effort',
                  'max_tokens', 'input_sql', 'user_template', 'output']
@@ -30,6 +34,15 @@ class Task:
     system_prompt: str
     output_schema: dict
     s3_prefix: str
+    athena_table: str
+
+    def output_prefix(self, sample: bool) -> str:
+        """S3 folder of the batch results, or of the sample results (same folder + '_sample')."""
+        return self.s3_prefix + (SAMPLE_SUFFIX if sample else '')
+
+    def output_table(self, sample: bool) -> str:
+        """Athena table of the batch results, or of the sample results (same name + '_sample')."""
+        return self.athena_table + (SAMPLE_SUFFIX if sample else '')
 
     @property
     def cases_path(self) -> Path:
@@ -64,6 +77,13 @@ def load_task(ref: str) -> Task:
         raise ValueError(f'{folder / "task.yaml"} is missing keys: {missing}')
     if spec['name'] != folder.name:
         raise ValueError(f'task.yaml name {spec["name"]!r} must equal its folder name {folder.name!r}')
+    output = spec['output']
+    s3_prefix = str(output.get('s3_prefix', '')).strip('/')
+    if '/ai/' not in f'/{s3_prefix}/' or not s3_prefix.endswith(f'/ai/{spec["name"]}'):
+        raise ValueError(f'{folder / "task.yaml"}: output.s3_prefix must be data/offybi/<dataset>/ai/{spec["name"]}')
+    athena_table = str(output.get('athena_table', ''))
+    if not ATHENA_TABLE.match(athena_table):
+        raise ValueError(f'{folder / "task.yaml"}: output.athena_table must be offybi_mart.<uc>_<short>_ai_<name>')
     return Task(
         name=spec['name'],
         folder=folder,
@@ -76,7 +96,8 @@ def load_task(ref: str) -> Task:
         user_template=spec['user_template'],
         system_prompt=(folder / 'prompt.md').read_text(encoding='utf-8').strip(),
         output_schema=json.loads((folder / 'output_schema.json').read_text(encoding='utf-8')),
-        s3_prefix=spec['output']['s3_prefix'].strip('/'),
+        s3_prefix=s3_prefix,
+        athena_table=athena_table,
     )
 
 

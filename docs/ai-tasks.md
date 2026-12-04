@@ -20,15 +20,18 @@ and returns:
 The flow, for one task:
 
 ```
-mart rows ──► Claude ──► checked JSON answers ──► test runs: ai/_runs/ (local)
-                                              └─► batch run: S3 ──► Athena ──► dbt ──► Power BI
+mart rows ──► Claude ──► checked JSON answers ──► every run: ai/_runs/ (local history)
+                                              ├─► sample run (≤ 100 rows): S3 .../ai/<task>_sample/ ──► offybi_mart.<table>_sample
+                                              └─► batch run (all rows):    S3 .../ai/<task>/        ──► offybi_mart.<table> ──► Power BI
 ```
 
 ```
 ai/
   core/                          the engine (Python): don't edit
+                                 runner.py (command line, modes) · results.py (results files) · ddl.py (Athena tables)
   <uc>/tasks/<uc>_task_template/ a complete working example: copy it, don't edit it
   <uc>/tasks/<task>/             one folder per task: your work here
+  <uc>/tasks/ddl/<task>.sql      the task's Athena tables, written by each sample / batch run (don't edit)
   _runs/                         local output of your runs (not in git)
 ```
 
@@ -61,7 +64,7 @@ The template is a complete, working task (product benefit claims). Run its eval 
 1. In `task.yaml`, delete the `TEMPLATE` comment at the top and set `name:` to the new folder name. Then change `description`, `grain`, `key_columns`, `input_sql`, `user_template` and `output` (replace `uc6_task_template` / `template` with your task name).
 2. Rewrite `prompt.md`, `output_schema.json` and `evals/cases.json` for your question.
 
-The runner refuses `--mode batch` on the template, so nothing can be written to S3 from it by mistake.
+The template runs like any task, S3 and Athena included (tables `offybi_mart.uc6_sph_ai_template` and `…_sample`): use it to test the AI infrastructure end to end. Its `input_sql` has a `LIMIT` to keep a test batch cheap; remove it in your copy.
 
 Inside are 4 files, and they are all you edit:
 
@@ -97,8 +100,10 @@ user_template: |                     # the message for one row: each {{column}} 
 
 output:
   s3_prefix: data/offybi/sephora_skincare_reviews/ai/uc6_task_template   # where batch results go; yours: .../ai/uc6_sph_<name>
-  athena_table: offybi.uc6_sph_ai_template                              # yours: offybi.uc6_sph_ai_<name>
+  athena_table: offybi_mart.uc6_sph_ai_template                         # yours: offybi_mart.uc6_sph_ai_<name>
 ```
+
+Sample runs use the same folder and table name plus `_sample`. The runner checks both names: the folder must be `.../ai/<task name>`, the table `offybi_mart.<…>_ai_<…>`.
 
 `prompt.md` holds the instructions and is the same for every row. `user_template` holds the data and is different for every row. An empty value is shown to Claude as `(none)`. In `input_sql`, follow the dbt SQL rules: `lower()` on both sides of a text join, and `NULLIF(trim(col), '')` for missing text.
 
@@ -142,7 +147,7 @@ python -m ai.core.runner uc6_sephora_skincare_reviews/uc6_sph_<name> --mode eval
 # 2. cents: runs the eval cases through Claude (see section 5)
 python -m ai.core.runner uc6_sephora_skincare_reviews/uc6_sph_<name> --mode eval
 
-# 3. cents: 5 real rows from Athena, results in ai\_runs\<task>\<run_id>\results.parquet
+# 3. cents: 5 real rows (max 100) -> ai\_runs\<task>\<run_id>\results.parquet and table offybi_mart.uc6_sph_ai_<name>_sample
 python -m ai.core.runner uc6_sephora_skincare_reviews/uc6_sph_<name> --mode sample --limit 5
 
 # 4. free: how many rows a batch would send, and the estimated tokens
@@ -151,7 +156,15 @@ python -m ai.core.runner uc6_sephora_skincare_reviews/uc6_sph_<name> --mode batc
 
 `python -m ai.core.runner --list` shows all tasks.
 
-**The full batch** (`--mode batch --yes`) costs real money and writes to S3. Only the use-case owner runs it, after the PR is merged. The task's raw table needs to exist first: a DDL in `src/loader/load_config/` and an entry in `sources.yml`. If the terminal closes during a batch, `--resume <run_id>` finishes it.
+**Tables.** There is no separate step to create them. Every sample or batch run writes `ai\<uc>\tasks\ddl\<task>.sql` from `output_schema.json` (both tables, to read and check; don't edit it), then re-creates its own table in Athena before writing its results. `--dry-run` writes the file only.
+
+**Sample table.** Each sample run replaces `offybi_mart.uc6_sph_ai_<name>_sample` (its S3 folder `.../ai/<task>_sample/`). It never touches the batch table. The history of every run stays in `ai\_runs\`.
+
+**The batch** (`--mode batch --yes`) costs real money and writes to S3. Only the use-case owner runs it, after the PR is merged. It is incremental: it sends only the rows that are new, whose input changed (`input_hash`), or whose `prompt_version` / `model` changed, then merges the answers into `offybi_mart.uc6_sph_ai_<name>` (one row per key, newest answer wins). Rejected rows are sent again by the next batch. `--full` re-sends every row and keeps only that run's answers (use it to drop products that left the mart). If the terminal closes during a batch, `--resume <run_id>` finishes it.
+
+After a successful batch, the sample is cleaned from the mart: the files in `.../ai/<task>_sample/` are deleted and `offybi_mart.uc6_sph_ai_<name>_sample` is dropped. The next sample run re-creates it.
+
+**GitHub workflow (uc6 only).** Actions → `ai-batch-uc6` → Run workflow, with the task folder name (or `uc6_task_template` to test) and `sample` (rows: 1–100) or `batch`. A batch waits for approval (environment `ai-batch-uc6`). `ai\_runs\<task>\` of each run is kept as an artifact. GitHub stops a job after 6 h: if a batch was still running, run the workflow again with `resume_from_run` = the stopped run's id; it finishes the same batch without paying again. Needs repository secrets `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `ANTHROPIC_API_KEY` and variables `AWS_REGION`, `ATHENA_OUTPUT_LOCATION`, `ATHENA_WORKGROUP`, `S3_BUCKET_NAME`.
 
 ## 5. Evals: test and improve the prompt
 
