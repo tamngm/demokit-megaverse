@@ -72,8 +72,10 @@ def apply_ddl(task: Task, sample: bool, dry_run: bool) -> None:
     path = ddl_path(task)
     path.parent.mkdir(exist_ok=True)
     path.write_text(ddl_text(task), encoding='utf-8')
-    logging.info(f'DDL -> {path.relative_to(AI_ROOT.parent)}')
-    if not dry_run:
-        from ai.core import athena_io
-        athena_io.run_ai_ddl([drop_sql(task, sample), create_sql(task, sample)])
-        logging.info(f'Table {task.output_table(sample)} re-created')
+    rel = path.relative_to(AI_ROOT.parent)
+    if dry_run:
+        logging.info(f'DDL written: {rel}')
+        return
+    from ai.core import athena_io
+    athena_io.run_ai_ddl([drop_sql(task, sample), create_sql(task, sample)])
+    logging.info(f'Athena table {task.output_table(sample)} created (DDL: {rel})')
