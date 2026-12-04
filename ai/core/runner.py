@@ -4,32 +4,38 @@ Usage (from the repo root):
   .venv\\Scripts\\python.exe -m ai.core.runner --list
   .venv\\Scripts\\python.exe -m ai.core.runner <uc>/<task> --mode eval   [--dry-run]
   .venv\\Scripts\\python.exe -m ai.core.runner <uc>/<task> --mode sample [--limit 5] [--dry-run]
-  .venv\\Scripts\\python.exe -m ai.core.runner <uc>/<task> --mode batch  [--limit N] (--dry-run | --yes)
+  .venv\\Scripts\\python.exe -m ai.core.runner <uc>/<task> --mode batch  [--limit N] [--full] (--dry-run | --yes)
   .venv\\Scripts\\python.exe -m ai.core.runner <uc>/<task> --resume <run_id>
 
 Modes:
   eval     runs evals/cases.json (no Athena) and checks outputs against the expected values. Small Claude cost.
-  sample   reads N rows from Athena, calls Claude one by one, writes results to ai/_runs/ only. Small cost.
-  batch    reads all rows, sends them as one Message Batch (50% cheaper, up to 24 h), writes Parquet to S3.
-           Needs --yes: costs real money.
-  --dry-run  prints the row count, a token estimate and the first prompt; no Claude call, no write.
+  sample   reads N rows (max 100) from Athena and calls Claude one by one. Saves ai/_runs/ (history) and
+           replaces the sample folder in S3 (<s3_prefix>_sample/ = table <athena_table>_sample). Small cost.
+  batch    sends the rows that are new, or whose input / prompt_version / model changed, as one Message Batch
+           (50% cheaper, up to 24 h), and merges the answers into the batch folder in S3 (<s3_prefix>/ = table
+           <athena_table>). --full re-sends every row and keeps only this run's answers. Needs --yes.
+           Then cleans the sample: deletes the sample files and drops the sample table.
+  sample and batch write ai/<uc>/tasks/ddl/<task>.sql and re-create their own table from output_schema.json.
+  --dry-run  prints the row counts, a token estimate and the first prompt, writes the DDL file; no Claude call,
+             no Athena / S3 write.
   --resume   finishes a batch run whose process stopped (uses ai/_runs/<task>/<run_id>/state.json).
 
 Flow: input rows -> prompt per row -> Claude -> check against output_schema.json -> results / rejects.
 """
 import argparse
+import hashlib
 import json
 import logging
 import sys
-from datetime import datetime, timezone
+from datetime import datetime
 
 import pandas as pd
 
-from ai.core.task import RUNS_DIR, Task, list_tasks, load_task
+from ai.core.ddl import apply_ddl, drop_sql
+from ai.core.results import save, split_results
+from ai.core.task import RUNS_DIR, SAMPLE_MAX_ROWS, Task, list_tasks, load_task
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
-
-SCHEMA_DTYPES = {'number': 'float64', 'integer': 'Int64', 'boolean': 'boolean', 'string': 'string'}
 
 
 # ---------- input ----------
@@ -44,12 +50,27 @@ def load_rows(task: Task, limit: int | None) -> list[dict]:
 
 
 def prepare(task: Task, rows: list[dict]) -> list[dict]:
-    """Makes one item per row: a request id, the key column values and the rendered user message."""
+    """Makes one item per row: a request id, the key column values, the rendered user message and its hash."""
     missing = [k for k in task.key_columns if rows and k not in rows[0]]
     if missing:
         raise KeyError(f'input_sql must return the key columns {missing}')
-    return [{'custom_id': f'r{i:06d}', 'keys': {k: row[k] for k in task.key_columns},
-             'user_message': task.render(row)} for i, row in enumerate(rows)]
+    items = []
+    for i, row in enumerate(rows):
+        message = task.render(row)
+        items.append({'custom_id': f'r{i:06d}', 'keys': {k: row[k] for k in task.key_columns},
+                      'user_message': message,
+                      'input_hash': hashlib.sha256(message.encode('utf-8')).hexdigest()[:16]})
+    return items
+
+
+def rows_to_send(task: Task, items: list[dict], existing: pd.DataFrame | None) -> list[dict]:
+    """Drops the items already answered in S3 with the same key, input, prompt_version and model."""
+    if existing is None or 'input_hash' not in existing:
+        return items
+    cols = [*task.key_columns, 'input_hash', 'prompt_version', 'model']
+    done = set(existing[cols].astype(str).itertuples(index=False, name=None))
+    return [it for it in items
+            if (*map(str, it['keys'].values()), it['input_hash'], task.prompt_version, task.model) not in done]
 
 
 def print_estimate(task: Task, items: list[dict]) -> None:
@@ -59,52 +80,7 @@ def print_estimate(task: Task, items: list[dict]) -> None:
           f'output + thinking come on top (max_tokens={task.max_tokens} per call)')
 
 
-# ---------- output ----------
-
-def split_results(task: Task, items: list[dict], outputs: dict, run_id: str) -> tuple[list[dict], list[dict]]:
-    """Matches outputs {custom_id: (output, error)} to items. Returns (valid records, rejects with their error)."""
-    records, rejects = [], []
-    now = datetime.now(timezone.utc)
-    for item in items:
-        output, error = outputs.get(item['custom_id'], (None, 'no result returned'))
-        error = error or task.schema_error(output)
-        if error:
-            rejects.append({'keys': item['keys'], 'error': error, 'output': output})
-            continue
-        record = {k: None if v is None else str(v) for k, v in item['keys'].items()}
-        for field, value in output.items():    # lists / objects are stored as JSON text
-            record[field] = json.dumps(value, ensure_ascii=False) if isinstance(value, (list, dict)) else value
-        record.update(task_name=task.name, prompt_version=task.prompt_version, model=task.model, run_id=run_id,
-                      run_date=now.strftime('%Y-%m-%d'), processed_at=now.strftime('%Y-%m-%d %H:%M:%S'))
-        records.append(record)
-    return records, rejects
-
-
-def save(task: Task, run_id: str, records: list[dict], rejects: list[dict], to_s3: bool) -> None:
-    """Writes results.parquet and rejects.jsonl to ai/_runs/<task>/<run_id>/, and the Parquet to S3 when to_s3.
-
-    Column types come from output_schema.json, so every file in the S3 folder has the same schema (Athena needs it).
-    """
-    run_dir = RUNS_DIR / task.name / run_id
-    run_dir.mkdir(parents=True, exist_ok=True)
-    if rejects:
-        with open(run_dir / 'rejects.jsonl', 'w', encoding='utf-8') as f:
-            f.writelines(json.dumps(r, ensure_ascii=False, default=str) + '\n' for r in rejects)
-        logging.warning(f'{len(rejects)} rejected rows -> {run_dir / "rejects.jsonl"}')
-    if not records:
-        logging.warning('No valid results.')
-        return
-    df = pd.DataFrame(records)
-    for field, spec in task.output_schema['properties'].items():
-        df[field] = df[field].astype(SCHEMA_DTYPES.get(spec.get('type'), 'string'))
-    df.to_parquet(run_dir / 'results.parquet', index=False)
-    logging.info(f'{len(df)} results -> {run_dir / "results.parquet"}')
-    if to_s3:
-        from ai.core import athena_io
-        logging.info('Written to ' + athena_io.write_parquet_s3(df, f'{task.s3_prefix}/{run_id}.parquet'))
-
-
-# ---------- modes ----------
+# ---------- eval ----------
 
 def run_eval(task: Task, run_id: str, dry_run: bool) -> int:
     """Runs every eval case and prints which checks fail. Returns 0 when all cases pass.
@@ -169,41 +145,60 @@ def check_case(case: dict, output: dict) -> list[str]:
     return fails
 
 
+# ---------- sample / batch ----------
+
 def run_sample(task: Task, run_id: str, limit: int, dry_run: bool) -> int:
-    """Calls Claude one row at a time on a few Athena rows and saves the results locally only (never to S3)."""
+    """Calls Claude one row at a time on up to 100 Athena rows.
+
+    Re-creates the sample table, saves the results in ai/_runs/ and replaces the sample folder in S3
+    (never the batch folder).
+    """
+    if not 1 <= limit <= SAMPLE_MAX_ROWS:
+        print(f'--limit must be between 1 and {SAMPLE_MAX_ROWS} in sample mode (got {limit}).')
+        return 2
     items = prepare(task, load_rows(task, limit))
     print_estimate(task, items)
+    print(f'Results -> ai/_runs/ and table {task.output_table(True)}')
+    apply_ddl(task, sample=True, dry_run=dry_run)
     if dry_run:
         print('--- first user message ---\n' + (items[0]['user_message'] if items else '(no rows)'))
         return 0
     from ai.core import llm
     outputs = {it['custom_id']: llm.call_sync(task, it['user_message']) for it in items}
     records, rejects = split_results(task, items, outputs, run_id)
-    save(task, run_id, records, rejects, to_s3=False)
+    save(task, run_id, records, rejects, 'sample')
     for r in records[:3]:
         print(json.dumps(r, ensure_ascii=False, indent=2))
+    print(f'Sample {limit} records finished. Tasks: {task}')
     return 0 if not rejects else 1
 
 
-def run_batch(task: Task, run_id: str, limit: int | None, dry_run: bool, yes: bool) -> int:
-    """Sends all rows as one Message Batch, waits for it, then saves the results locally and to S3.
+def run_batch(task: Task, run_id: str, limit: int | None, full: bool, dry_run: bool, yes: bool) -> int:
+    """Sends the new / changed rows (all rows with full) as one Message Batch, waits, then saves the results.
 
     Before submitting, it saves the batch id and the row keys to state.json: batch results only carry the
     request id, so this file is what links each result back to its row (and what --resume uses).
     """
-    if task.name.endswith('_template') and not dry_run:
-        print(f'{task.name} is a template: copy the folder to a new task before running a batch.')
-        return 2
     items = prepare(task, load_rows(task, limit))
+    if not full:
+        from ai.core import athena_io
+        items = rows_to_send(task, items, athena_io.read_parquet_s3(task.output_prefix(False)))
+    print(('Full run: ' if full else 'New or changed rows: ') + f'{len(items)} -> table {task.output_table(False)}')
     print_estimate(task, items)
-    if dry_run or not items:
+    if dry_run:
+        apply_ddl(task, sample=False, dry_run=True)
+        return 0
+    if not items:
+        print('Nothing changed since the last batch: nothing to do.')
         return 0
     if not yes:
         print('Batch mode calls Claude for every row above and writes to S3. Re-run with --yes to start.')
         return 2
+    apply_ddl(task, sample=False, dry_run=False)
     from ai.core import llm
     batch_id = llm.submit_batch(task, [(it['custom_id'], it['user_message']) for it in items])
-    state = {'batch_id': batch_id, 'items': [{'custom_id': it['custom_id'], 'keys': it['keys']} for it in items]}
+    state = {'batch_id': batch_id, 'full': full,
+             'items': [{k: it[k] for k in ('custom_id', 'keys', 'input_hash')} for it in items]}
     run_dir = RUNS_DIR / task.name / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / 'state.json').write_text(json.dumps(state, default=str), encoding='utf-8')
@@ -212,13 +207,26 @@ def run_batch(task: Task, run_id: str, limit: int | None, dry_run: bool, yes: bo
 
 
 def finish_batch(task: Task, run_id: str, state: dict) -> int:
-    """Waits for the batch in state, collects its results and saves them (locally and to S3)."""
+    """Waits for the batch in state, collects its results and saves them (merged into S3 unless full).
+
+    When results were written, the task's sample is cleaned from the mart (see clean_sample).
+    """
     from ai.core import llm
     llm.wait_batch(state['batch_id'])
     outputs = {cid: (out, err) for cid, out, err in llm.batch_results(state['batch_id'])}
     records, rejects = split_results(task, state['items'], outputs, run_id)
-    save(task, run_id, records, rejects, to_s3=True)
-    return 0 if records else 1
+    if not save(task, run_id, records, rejects, 'batch', merge=not state.get('full')):
+        return 1
+    clean_sample(task)
+    return 0
+
+
+def clean_sample(task: Task) -> None:
+    """Deletes the task's sample files in S3 and drops its sample table (the batch table replaces it)."""
+    from ai.core import athena_io
+    n = athena_io.delete_folder_s3(task.output_prefix(True))
+    athena_io.run_ai_ddl([drop_sql(task, sample=True)])
+    logging.info(f'Sample cleaned: {n} files deleted, table {task.output_table(True)} dropped')
 
 
 def main() -> int:
@@ -227,7 +235,8 @@ def main() -> int:
     p.add_argument('task', nargs='?', help='<uc>/<task_name>, e.g. uc6_sephora_skincare_reviews/uc6_task_template')
     p.add_argument('--list', action='store_true', help='list available tasks')
     p.add_argument('--mode', choices=['eval', 'sample', 'batch'], default='eval')
-    p.add_argument('--limit', type=int, help='max input rows (sample default: 5)')
+    p.add_argument('--limit', type=int, help=f'max input rows (sample: default 5, max {SAMPLE_MAX_ROWS})')
+    p.add_argument('--full', action='store_true', help='batch: re-send every row and replace all results')
     p.add_argument('--dry-run', action='store_true', help='no Claude call, no write')
     p.add_argument('--yes', action='store_true', help='confirm a batch run (costs money, writes to S3)')
     p.add_argument('--resume', metavar='RUN_ID', help='finish an interrupted batch run')
@@ -246,7 +255,7 @@ def main() -> int:
         return run_eval(task, run_id, args.dry_run)
     if args.mode == 'sample':
         return run_sample(task, run_id, args.limit or 5, args.dry_run)
-    return run_batch(task, run_id, args.limit, args.dry_run, args.yes)
+    return run_batch(task, run_id, args.limit, args.full, args.dry_run, args.yes)
 
 
 if __name__ == '__main__':

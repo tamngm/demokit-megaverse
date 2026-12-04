@@ -25,6 +25,7 @@ input_sql: |
           p.tertiary_category
       FROM offybi_mart.uc6_dim_sph_product_info p
       WHERE lower(primary_category) = 'skincare'
+      LIMIT 50
   )
   SELECT
       *
@@ -43,6 +44,6 @@ user_template: |
   Product Ingredients: {{ingredients}}
   </product>
 
-output:
+output:                             # sample runs use the same folder / table name + '_sample'
   s3_prefix: data/offybi/sephora_skincare_reviews/ai/uc6_task_template   # yours: .../ai/uc6_sph_<name>
-  athena_table: offybi.uc6_sph_ai_template                              # yours: offybi.uc6_sph_ai_<name>
+  athena_table: offybi_mart.uc6_sph_ai_template                         # yours: offybi_mart.uc6_sph_ai_<name>

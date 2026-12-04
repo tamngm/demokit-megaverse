@@ -2,18 +2,21 @@
 Create (or recreate) Athena raw tables from a DDL file.
 
 Purpose:
-  Runs every statement of one .sql file from src/loader/load_config/ on Athena, one statement at a time
-  (Athena accepts one statement per query). Use it after the data files are in S3, to expose them as
-  raw tables in the `offybi` database that dbt reads through models/sources.yml.
+  Runs every statement of one .sql file on Athena, one statement at a time (Athena accepts one statement
+  per query). Use it after the data files are in S3, to expose them as raw tables in the `offybi` database
+  that dbt reads through models/sources.yml. It also runs the DDL of AI task result tables
+  (ai/<uc>/tasks/ddl/<task>.sql, written by each `ai.core.runner` sample / batch run), when needed by hand.
 
 Usage (from the repo root):
-  .venv\\Scripts\\python.exe src\\loader\\create_athena_tbl.py <file.sql>
+  .venv\\Scripts\\python.exe src\\loader\\create_athena_tbl.py <file.sql | path\\to\\file.sql>
   e.g. .venv\\Scripts\\python.exe src\\loader\\create_athena_tbl.py uc3_retail_fashion_kit.sql
+       .venv\\Scripts\\python.exe src\\loader\\create_athena_tbl.py ai\\uc6_sephora_skincare_reviews\\tasks\\ddl\\<task>.sql
+  A bare file name is looked up in load_config/; a path to an existing file is used as given.
   Without an argument, it lists the .sql files available in load_config/.
 
 Files it uses:
   - src/loader/load_config/<file.sql>  the DDL: DROP TABLE IF EXISTS ... then CREATE EXTERNAL TABLE ... ,
-                                       statements separated by `;` (no `;` inside strings or comments)
+    (or the path given)                statements separated by `;` (no `;` inside strings or comments)
   - src/config.py (reads .env)         AWS keys, region, ATHENA_DATABASE, ATHENA_OUTPUT_LOCATION,
                                        ATHENA_WORKGROUP
 
@@ -111,7 +114,8 @@ def get_sql_path_from_args() -> str | None:
         logging.error(f'Available in {SQL_DIR}: {[f for f in os.listdir(SQL_DIR) if f.endswith(".sql")]}')
         return None
 
-    sql_path = os.path.join(SQL_DIR, sys.argv[1])
+    arg = sys.argv[1]
+    sql_path = arg if os.path.isfile(arg) else os.path.join(SQL_DIR, arg)   # a path, or a name in load_config/
     if not os.path.isfile(sql_path):
         logging.error(f'SQL file not found: {sql_path}')
         return None

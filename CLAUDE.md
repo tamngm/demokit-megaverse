@@ -20,15 +20,15 @@ Retail analytics demo: team uploads raw files to S3 → Athena raw tables (`src/
 - New AI task → copy `ai/<uc>/tasks/<uc>_task_template/` (never edit the template) to its own folder `ai/<uc>/tasks/<uc>_<short>_<name>/` (`task.yaml`, `prompt.md`, `output_schema.json`, `evals/cases.json`); shared code only in `ai/core/`, never dataset logic there.
 - Changing a task's `prompt.md`, `user_template` or `output_schema.json` → bump `prompt_version` in `task.yaml` and re-run `--mode eval`.
 - AI task `input_sql` → SELECT on `offybi_mart` only, and it follows the same SQL rules as dbt (`lower()` both sides, `NULLIF(trim(col), '')`).
-- AI task output → objects in `output_schema.json` have `required` + `additionalProperties: false`; before the first batch, its raw table needs a DDL in `src/loader/load_config/` AND a `sources.yml` entry.
-- Running AI tasks → `--dry-run` with `--mode eval` is free and local. `--mode eval`/`sample` call the Claude API (small cost): ask first. `--mode batch --yes` costs real money and writes to S3: the user runs it.
+- AI task output → objects in `output_schema.json` have `required` + `additionalProperties: false`. Result tables are the one exception to "`offybi_mart` = dbt only": `offybi_mart.<uc>_<short>_ai_<name>` (batch) and `…_sample`, every sample / batch run writes their DDL to `ai/<uc>/tasks/ddl/<task>.sql` (never hand-edit; never in `src/loader/load_config/`, which is for raw loading) and re-creates its own table; no `sources.yml` entry. A successful batch deletes the task's `_sample` files and drops the `_sample` table. The template runs like any task (keep a `LIMIT` in its `input_sql`).
+- Running AI tasks → `--dry-run` with `--mode eval` is free and local. `--mode eval` calls the Claude API (small cost): ask first. `--mode sample` (≤ 100 rows, replaces the task's `_sample` S3 folder) and `--mode batch --yes` (real money, writes to S3) are run by the user, locally or with the `ai-batch-uc6` GitHub workflow.
 - Checking dbt changes → `dbt parse` (local). `dbt run` / `dbt seed` / the loader touch Athena and S3: the user runs them, or they need explicit approval.
 - Git: branches `feat/<uc>-<desc>`, `fix/<desc>`, `docs/<desc>`; never commit to `main` (blocked by hook). Team git steps: `git-how-to.md`.
 
 ## Commands
-- Create raw tables: `.venv\Scripts\python.exe src\loader\create_athena_tbl.py <file.sql>` (the file's `DROP` lines recreate tables)
+- Create raw tables: `.venv\Scripts\python.exe src\loader\create_athena_tbl.py <file.sql>` (the file's `DROP` lines recreate tables); AI result tables are created by the runner (by hand if needed: `… create_athena_tbl.py ai\<uc>\tasks\ddl\<task>.sql`)
 - dbt (run inside `dbt_demokit_pro/`): `dbt parse` · `dbt seed -s <seed>` · `dbt run -s <model>+` · `dbt test -s <model>`
-- AI tasks (repo root): `.venv\Scripts\python.exe -m ai.core.runner --list` · `… <uc>/<task> --mode eval|sample|batch [--dry-run] [--limit N] [--yes]` · `… <uc>/<task> --resume <run_id>` (details: `docs/ai-tasks.md`)
+- AI tasks (repo root): `.venv\Scripts\python.exe -m ai.core.runner --list` · `… <uc>/<task> --mode eval|sample|batch [--dry-run] [--limit N] [--full] [--yes]` · `… <uc>/<task> --resume <run_id>` (details: `docs/ai-tasks.md`)
 
 ## Reference
 @.claude/docs/data-platform.md
