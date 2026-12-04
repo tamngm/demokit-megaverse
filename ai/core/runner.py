@@ -36,6 +36,8 @@ from ai.core.results import save, split_results
 from ai.core.task import RUNS_DIR, SAMPLE_MAX_ROWS, Task, list_tasks, load_task
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
+for _name in ('httpx', 'httpx2'):   # the Anthropic SDK logs one "HTTP Request: POST ..." line per call
+    logging.getLogger(_name).setLevel(logging.WARNING)
 
 
 # ---------- input ----------
@@ -44,9 +46,7 @@ def load_rows(task: Task, limit: int | None) -> list[dict]:
     """Runs the task's input_sql on Athena (with LIMIT when given) and returns the rows as dicts."""
     from ai.core import athena_io
     sql = task.input_sql if not limit else f'SELECT * FROM (\n{task.input_sql}\n) LIMIT {int(limit)}'
-    rows = athena_io.read_sql(sql).to_dict('records')
-    logging.info(f'Read {len(rows)} input rows')
-    return rows
+    return athena_io.read_sql(sql).to_dict('records')
 
 
 def prepare(task: Task, rows: list[dict]) -> list[dict]:
@@ -99,7 +99,8 @@ def run_eval(task: Task, run_id: str, dry_run: bool) -> int:
         output, error = llm.call_sync(task, task.render(case['input']))
         error = error or task.schema_error(output)
         fails = [] if error else check_case(case, output)
-        print(f'[{case["id"]}] ' + ('ERROR ' + error if error else 'FAIL ' + '; '.join(fails) if fails else 'ok'))
+        if error or fails:   # only failing cases; the summary line gives the total
+            print(f'[{case["id"]}] ' + ('ERROR ' + error if error else 'FAIL ' + '; '.join(fails)))
         results.append({'id': case['id'], 'passed': not (error or fails), 'fails': fails, 'error': error,
                         'input': case['input'], 'expected': case.get('expected', {}),
                         'expected_contains': case.get('expected_contains', {}), 'output': output})
@@ -107,7 +108,7 @@ def run_eval(task: Task, run_id: str, dry_run: bool) -> int:
     report = {'task': task.name, 'prompt_version': task.prompt_version, 'model': task.model, 'run_id': run_id,
               'passed': f'{passed}/{len(results)}', 'cases': results}
     save_eval(task, run_id, report)
-    print(f'\n{task.name} {task.prompt_version}: {passed}/{len(results)} cases passed '
+    print(f'Eval done: {task.name} {task.prompt_version}, {passed}/{len(results)} cases passed '
           f'-> {task.cases_path.parent / "cases_output.json"}')
     return 0 if passed == len(results) else 1
 
@@ -158,7 +159,6 @@ def run_sample(task: Task, run_id: str, limit: int, dry_run: bool) -> int:
         return 2
     items = prepare(task, load_rows(task, limit))
     print_estimate(task, items)
-    print(f'Results -> ai/_runs/ and table {task.output_table(True)}')
     apply_ddl(task, sample=True, dry_run=dry_run)
     if dry_run:
         print('--- first user message ---\n' + (items[0]['user_message'] if items else '(no rows)'))
@@ -167,9 +167,7 @@ def run_sample(task: Task, run_id: str, limit: int, dry_run: bool) -> int:
     outputs = {it['custom_id']: llm.call_sync(task, it['user_message']) for it in items}
     records, rejects = split_results(task, items, outputs, run_id)
     save(task, run_id, records, rejects, 'sample')
-    for r in records[:3]:
-        print(json.dumps(r, ensure_ascii=False, indent=2))
-    print(f'Sample {limit} records finished. Tasks: {task}')
+    print(f'Sample done: {len(records)} rows, {len(rejects)} rejected')
     return 0 if not rejects else 1
 
 
@@ -226,7 +224,7 @@ def clean_sample(task: Task) -> None:
     from ai.core import athena_io
     n = athena_io.delete_folder_s3(task.output_prefix(True))
     athena_io.run_ai_ddl([drop_sql(task, sample=True)])
-    logging.info(f'Sample cleaned: {n} files deleted, table {task.output_table(True)} dropped')
+    print(f'Batch done: sample cleaned ({n} files deleted, table {task.output_table(True)} dropped)')
 
 
 def main() -> int:

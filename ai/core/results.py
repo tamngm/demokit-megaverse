@@ -73,9 +73,7 @@ def save(task: Task, run_id: str, records: list[dict], rejects: list[dict], targ
         old = old.reindex(columns=result_columns(task)).astype(df.dtypes.to_dict())
         df = pd.concat([old, df], ignore_index=True).drop_duplicates(task.key_columns, keep='last')
     df.to_parquet(run_dir / 'results.parquet', index=False)
-    logging.info(f'{len(df)} results ({len(records)} from this run) -> {run_dir / "results.parquet"}')
     if target:
-        sample = target == 'sample'
-        uri = athena_io.replace_parquet_s3(df, task.output_prefix(sample), f'{run_id}.parquet')
-        logging.info(f'Written to {uri} (table {task.output_table(sample)}); older files in that folder removed')
+        uri = athena_io.replace_parquet_s3(df, task.output_prefix(target == 'sample'), f'{run_id}.parquet')
+        logging.info(f'S3 file created: {uri} ({len(df)} rows, {len(records)} from this run)')
     return len(df)
