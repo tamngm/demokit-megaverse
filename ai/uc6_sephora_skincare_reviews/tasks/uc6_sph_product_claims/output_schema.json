@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "uc6_sph_product_claims",
+  "description": "Benefit claims and 'Best for' skin types for one skincare product.",
+  "type": "object",
+  "properties": {
+    "concern_code": {
+      "type": "array",
+      "description": "Every claimed concern code, in alphabetical order. Empty list when there is no claim. No duplicates.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "ACNE_BLEMISHES",
+          "ANTI_AGING",
+          "DARK_CIRCLES",
+          "DARK_SPOTS",
+          "DRYNESS",
+          "DULLNESS_UNEVEN_TEXTURE",
+          "LOSS_OF_FIRMNESS",
+          "PORES",
+          "REDNESS",
+          "SUN_PROTECTION"
+        ]
+      }
+    },
+    "best_for": {
+      "type": "array",
+      "description": "Skin types the product is made for, in the order dry, oily, combination, normal. Empty list when unknown. No duplicates.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "dry",
+          "oily",
+          "combination",
+          "normal"
+        ]
+      }
+    },
+    "evidence": {
+      "type": "string",
+      "description": "'CONCERN_CODE (claim_source): evidence' per claimed code, alphabetical, separated with '; '. A DRYNESS claim from the moisturizer rule is written 'DRYNESS (product_type): ...'. Empty string when there is no claim. Not checked by the eval."
+    }
+  },
+  "required": [
+    "concern_code",
+    "best_for",
+    "evidence"
+  ],
+  "additionalProperties": false
+}

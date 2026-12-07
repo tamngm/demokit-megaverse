@@ -1,0 +1,45 @@
+# tasks/uc6_sph_<name>/, then change name, description, grain, key_columns, input_sql, user_template, output,
+# and the other 3 files. The runner refuses --mode batch for any task whose name ends with _template.
+name: uc6_sph_product_claims
+description: >
+  Benefit claims and 'Best for' skin types of each skincare product. Claims come from the Sephora
+  highlights first ('Good for', SPF, UV Protection, Reef Safe SPF, Hydrating), then from the product
+  name, then any moisturizer gets an implied DRYNESS claim. Output columns: concern_code (list of codes),
+  best_for (list of skin types) and evidence (text with the claim_source and reasons, e.g.
+  "DRYNESS (product_type): Moisturizer"; not checked by the eval).
+grain: product                      # one output row per skincare product
+key_columns: [product_id]
+prompt_version: v1.4                # bump when prompt.md, user_template or output_schema.json changes
+model: claude-opus-5-5
+effort: low
+max_tokens: 2000
+
+input_sql: |
+  WITH skincare AS (
+      SELECT
+          p.product_id,
+          p.product_name,
+          p.brand_name,
+          p.highlights,
+          p.secondary_category,
+          p.tertiary_category
+      FROM offybi_mart.uc6_dim_sph_product_info p
+      WHERE lower(p.primary_category) = 'skincare'
+  )
+  SELECT
+      *
+  FROM skincare k
+
+user_template: |
+  <product>
+  Product ID: {{product_id}}
+  Product Name: {{product_name}}
+  Brand: {{brand_name}}
+  Second Category: {{secondary_category}}
+  Third Category: {{tertiary_category}}
+  Highlights: {{highlights}}
+  </product>
+
+output:
+  s3_prefix: data/offybi/sephora_skincare_reviews/ai/uc6_sph_product_claims
+  athena_table: offybi_mart.uc6_sph_ai_product_claims
