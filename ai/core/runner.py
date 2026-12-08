@@ -108,7 +108,7 @@ def run_eval(task: Task, run_id: str, dry_run: bool) -> int:
     report = {'task': task.name, 'prompt_version': task.prompt_version, 'model': task.model, 'run_id': run_id,
               'passed': f'{passed}/{len(results)}', 'cases': results}
     save_eval(task, run_id, report)
-    print(f'Eval done: {task.name} {task.prompt_version}, {passed}/{len(results)} cases passed '
+    print(f'Eval done: {task.name} {task.prompt_version}, {passed}/{len(results)} ({passed/len(results):.1f}) cases passed. '
           f'-> {task.cases_path.parent / "cases_output.json"}')
     return 0 if passed == len(results) else 1
 
