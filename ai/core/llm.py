@@ -24,8 +24,9 @@ def client() -> anthropic.Anthropic:
 
 
 def request_params(task: Task, user_message: str) -> dict:
-    """Builds the request for one input row: model, cached system prompt, user message, effort, JSON schema."""
-    return {
+    """Builds the request for one input row: model, cached system prompt, user message, effort, JSON schema,
+    and the web search tool when task.yaml sets web_search_max_uses (the prompt says when Claude may use it)."""
+    params = {
         'model': task.model,
         'max_tokens': task.max_tokens,
         'system': [{'type': 'text', 'text': task.system_prompt, 'cache_control': {'type': 'ephemeral'}}],
@@ -35,6 +36,10 @@ def request_params(task: Task, user_message: str) -> dict:
             'format': {'type': 'json_schema', 'schema': task.output_schema},
         },
     }
+    if task.web_search_max_uses:
+        params['tools'] = [{'type': 'web_search_20260318', 'name': 'web_search',
+                            'max_uses': task.web_search_max_uses}]
+    return params
 
 
 def parse_message(message) -> tuple[dict | None, str | None]:
@@ -43,7 +48,10 @@ def parse_message(message) -> tuple[dict | None, str | None]:
         return None, f'refusal ({getattr(message.stop_details, "category", None)})'
     if message.stop_reason == 'max_tokens':
         return None, 'max_tokens reached: raise max_tokens in task.yaml'
-    text = next((b.text for b in message.content if b.type == 'text'), None)
+    if message.stop_reason == 'pause_turn':     # a long web search turn was paused: batches can't resume it
+        return None, 'pause_turn: web search did not finish, re-run this row'
+    texts = [b.text for b in message.content if b.type == 'text']
+    text = texts[-1] if texts else None     # the last text block: with web search Claude may write text before searching
     try:
         return json.loads(text), None
     except (TypeError, json.JSONDecodeError) as e:

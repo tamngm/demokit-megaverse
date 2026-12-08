@@ -1,0 +1,883 @@
+[
+  {
+    "id": "acne_clear",
+    "tags": [
+      "no_claim_tag",
+      "clear_claim"
+    ],
+    "input": {
+      "product_id": "P393501",
+      "product_name": "Acne Solutions Cleansing Gel",
+      "brand_name": "CLINIQUE",
+      "secondary_category": "Treatments",
+      "tertiary_category": "Blemish & Acne Treatments",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [
+        "ACNE_BLEMISHES"
+      ],
+      "best_for": []
+    },
+    "notes": "Clear acne word in the name."
+  },
+  {
+    "id": "pores_clear",
+    "tags": [
+      "no_claim_tag",
+      "clear_claim"
+    ],
+    "input": {
+      "product_id": "P282920",
+      "product_name": "Pore Refining Solutions Correcting Serum",
+      "brand_name": "CLINIQUE",
+      "secondary_category": "Treatments",
+      "tertiary_category": "Face Serums",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [
+        "PORES"
+      ],
+      "best_for": []
+    },
+    "notes": "Clear pore claim."
+  },
+  {
+    "id": "dark_circles_clear",
+    "tags": [
+      "no_claim_tag",
+      "clear_claim"
+    ],
+    "input": {
+      "product_id": "P374841",
+      "product_name": "Even Better Eyes Dark Circle Corrector",
+      "brand_name": "CLINIQUE",
+      "secondary_category": "Eye Care",
+      "tertiary_category": "Eye Creams & Treatments",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [
+        "DARK_CIRCLES"
+      ],
+      "best_for": [
+        "dry",
+        "oily",
+        "combination",
+        "normal"
+      ]
+    },
+    "notes": "Clear dark circle claim."
+  },
+  {
+    "id": "dark_spots_clear",
+    "tags": [
+      "no_claim_tag",
+      "clear_claim"
+    ],
+    "input": {
+      "product_id": "P427412",
+      "product_name": "Alpha Arbutin 2% + HA Hyperpigmentation Serum",
+      "brand_name": "The Ordinary",
+      "secondary_category": "Treatments",
+      "tertiary_category": "Face Serums",
+      "highlights": "['Vegan', 'Without Silicones', 'Alcohol Free', 'Gluten Free']"
+    },
+    "expected": {
+      "concern_code": [
+        "DARK_SPOTS"
+      ],
+      "best_for": [
+        "dry",
+        "oily",
+        "combination",
+        "normal"
+      ]
+    },
+    "notes": "Alpha Arbutin and HA are ingredients; 'Hyperpigmentation' is the claim."
+  },
+  {
+    "id": "redness_calming",
+    "tags": [
+      "no_claim_tag",
+      "clear_claim"
+    ],
+    "input": {
+      "product_id": "P423127",
+      "product_name": "Ultracalming Cleanser",
+      "brand_name": "Dermalogica",
+      "secondary_category": "Cleansers",
+      "tertiary_category": "Face Wash & Cleansers",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [
+        "REDNESS"
+      ],
+      "best_for": []
+    },
+    "notes": "'Calming' counts as REDNESS."
+  },
+  {
+    "id": "blemish_patch",
+    "tags": [
+      "no_claim_tag",
+      "clear_claim"
+    ],
+    "input": {
+      "product_id": "P442853",
+      "product_name": "Focuspot Blemish Micro Tip Patch",
+      "brand_name": "Dr. Jart+",
+      "secondary_category": "Treatments",
+      "tertiary_category": "Face Serums",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [
+        "ACNE_BLEMISHES"
+      ],
+      "best_for": []
+    },
+    "notes": "'Blemish' is an acne claim."
+  },
+  {
+    "id": "firming_plus_spf",
+    "tags": [
+      "no_claim_tag",
+      "multi_claim",
+      "moisturizer_rule"
+    ],
+    "input": {
+      "product_id": "P376946",
+      "product_name": "Repairwear Uplifting Firming Cream Broad Spectrum SPF 15",
+      "brand_name": "CLINIQUE",
+      "secondary_category": "Moisturizers",
+      "tertiary_category": "Moisturizers",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [
+        "DRYNESS",
+        "LOSS_OF_FIRMNESS",
+        "SUN_PROTECTION"
+      ],
+      "best_for": []
+    },
+    "notes": "Two claims in one name."
+  },
+  {
+    "id": "wrinkle_plus_dark_circle",
+    "tags": [
+      "no_claim_tag",
+      "multi_claim"
+    ],
+    "input": {
+      "product_id": "P421271",
+      "product_name": "Wrinkle Warrior Eye Gel Visible Dark Circle Eraser",
+      "brand_name": "Kate Somerville",
+      "secondary_category": "Eye Care",
+      "tertiary_category": "Eye Creams & Treatments",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [
+        "ANTI_AGING",
+        "DARK_CIRCLES"
+      ],
+      "best_for": [
+        "dry",
+        "oily",
+        "combination",
+        "normal"
+      ]
+    },
+    "notes": "Two claims in one name."
+  },
+  {
+    "id": "mini_glow_plus_pores",
+    "tags": [
+      "no_claim_tag",
+      "multi_claim",
+      "size_word"
+    ],
+    "input": {
+      "product_id": "P467762",
+      "product_name": "Mini Watermelon Glow PHA + BHA Pore-Tight Toner",
+      "brand_name": "Glow Recipe",
+      "secondary_category": "Mini Size",
+      "tertiary_category": null,
+      "highlights": "['Vegan', 'Community Favorite', 'Clean + Planet Positive']"
+    },
+    "expected": {
+      "concern_code": [
+        "DULLNESS_UNEVEN_TEXTURE",
+        "PORES"
+      ],
+      "best_for": []
+    },
+    "notes": "'Mini' does not change the answer; PHA/BHA are ingredients."
+  },
+  {
+    "id": "spf_moisturizer_noun",
+    "tags": [
+      "no_claim_tag",
+      "sunscreen",
+      "product_type_noun",
+      "moisturizer_rule"
+    ],
+    "input": {
+      "product_id": "P422004",
+      "product_name": "Ultra Facial Moisturizer Sunscreen SPF 30",
+      "brand_name": "Kiehl's Since 1851",
+      "secondary_category": "Moisturizers",
+      "tertiary_category": "Moisturizers",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [
+        "DRYNESS",
+        "SUN_PROTECTION"
+      ],
+      "best_for": []
+    },
+    "notes": "SPF in the name; moisturizer -> DRYNESS (product_type)."
+  },
+  {
+    "id": "spf_skin_type_words",
+    "tags": [
+      "no_claim_tag",
+      "sunscreen",
+      "skin_type_words",
+      "moisturizer_rule",
+      "best_for"
+    ],
+    "input": {
+      "product_id": "P405286",
+      "product_name": "Smart Broad Spectrum SPF 15 Custom-Repair Moisturizer for Dry Combination Skin",
+      "brand_name": "CLINIQUE",
+      "secondary_category": "Moisturizers",
+      "tertiary_category": "Moisturizers",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [
+        "DRYNESS",
+        "SUN_PROTECTION"
+      ],
+      "best_for": [
+        "dry",
+        "combination"
+      ]
+    },
+    "notes": "'for Dry Combination Skin' -> best_for dry, combination (not a claim); moisturizer -> DRYNESS (product_type)."
+  },
+  {
+    "id": "clarifying_alone",
+    "tags": [
+      "no_claim_tag",
+      "clarifying"
+    ],
+    "input": {
+      "product_id": "P4015",
+      "product_name": "Clarifying Toner",
+      "brand_name": "Murad",
+      "secondary_category": "Cleansers",
+      "tertiary_category": "Toners",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [],
+      "best_for": []
+    },
+    "notes": "'Clarifying' alone is not an acne claim."
+  },
+  {
+    "id": "clarifying_with_radiance",
+    "tags": [
+      "no_claim_tag",
+      "clarifying",
+      "glow_words"
+    ],
+    "input": {
+      "product_id": "P217931",
+      "product_name": "Tonique Radiance Clarifying Refining Toner",
+      "brand_name": "Lancôme",
+      "secondary_category": "Cleansers",
+      "tertiary_category": "Toners",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [
+        "DULLNESS_UNEVEN_TEXTURE"
+      ],
+      "best_for": []
+    },
+    "notes": "'Radiance' counts; 'Clarifying' does not."
+  },
+  {
+    "id": "soothing_alone",
+    "tags": [
+      "no_claim_tag",
+      "soothing"
+    ],
+    "input": {
+      "product_id": "P446518",
+      "product_name": "Soothing Face Cleanser Oil",
+      "brand_name": "Bobbi Brown",
+      "secondary_category": "Cleansers",
+      "tertiary_category": "Face Wash & Cleansers",
+      "highlights": "['Without Mineral Oil', 'Without Phthalates', 'Without Parabens', 'Gluten Free', 'Without Sulfates SLS & SLES']"
+    },
+    "expected": {
+      "concern_code": [],
+      "best_for": []
+    },
+    "notes": "'Soothing' alone is not a redness claim."
+  },
+  {
+    "id": "soothing_with_hydrating",
+    "tags": [
+      "no_claim_tag",
+      "soothing"
+    ],
+    "input": {
+      "product_id": "P392522",
+      "product_name": "Santal Soothing & Hydrating Natural Face Treatment Oil",
+      "brand_name": "Clarins",
+      "secondary_category": "Moisturizers",
+      "tertiary_category": "Face Oils",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [
+        "DRYNESS"
+      ],
+      "best_for": []
+    },
+    "notes": "'Hydrating' counts; 'Soothing' does not."
+  },
+  {
+    "id": "moisturizer_noun_only",
+    "tags": [
+      "no_claim_tag",
+      "product_type_noun",
+      "moisturizer_rule"
+    ],
+    "input": {
+      "product_id": "P422005",
+      "product_name": "Ultra Facial Moisturizer",
+      "brand_name": "Kiehl's Since 1851",
+      "secondary_category": "Moisturizers",
+      "tertiary_category": "Moisturizers",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [
+        "DRYNESS"
+      ],
+      "best_for": []
+    },
+    "notes": "'Moisturizer' is not a name claim, but every moisturizer gets DRYNESS (product_type)."
+  },
+  {
+    "id": "exfoliator_noun_only",
+    "tags": [
+      "no_claim_tag",
+      "product_type_noun"
+    ],
+    "input": {
+      "product_id": "P423123",
+      "product_name": "Daily Superfoliant Exfoliator",
+      "brand_name": "Dermalogica",
+      "secondary_category": "Cleansers",
+      "tertiary_category": "Exfoliators",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [],
+      "best_for": []
+    },
+    "notes": "'Exfoliator' is a product type; 'Superfoliant' is coined."
+  },
+  {
+    "id": "lip_plumping",
+    "tags": [
+      "no_claim_tag",
+      "lip_plumping"
+    ],
+    "input": {
+      "product_id": "P442263",
+      "product_name": "needles no more 3-D LIP PLUMPFIX",
+      "brand_name": "Dr. Brandt Skincare",
+      "secondary_category": "Lip Balms & Treatments",
+      "tertiary_category": null,
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [],
+      "best_for": []
+    },
+    "notes": "Lip plumping is not skin firmness."
+  },
+  {
+    "id": "tinted_glow_drops",
+    "tags": [
+      "no_claim_tag",
+      "glow_words",
+      "tint"
+    ],
+    "input": {
+      "product_id": "P473304",
+      "product_name": "O-Bloos Rosi Glow Drops",
+      "brand_name": "Drunk Elephant",
+      "secondary_category": "Treatments",
+      "tertiary_category": "Face Serums",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [],
+      "best_for": []
+    },
+    "notes": "Tinted glow drops: colour effect, not DULLNESS."
+  },
+  {
+    "id": "set_name_no_benefit",
+    "tags": [
+      "no_claim_tag",
+      "set_name"
+    ],
+    "input": {
+      "product_id": "P467028",
+      "product_name": "Glow In A Wink ExfoliKate Bestsellers Set",
+      "brand_name": "Kate Somerville",
+      "secondary_category": "Value & Gift Sets",
+      "tertiary_category": null,
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [],
+      "best_for": []
+    },
+    "notes": "Set name is not a claim."
+  },
+  {
+    "id": "line_name_moisture_surge",
+    "tags": [
+      "no_claim_tag",
+      "line_name"
+    ],
+    "input": {
+      "product_id": "P377577",
+      "product_name": "Moisture Surge Overnight Face Mask",
+      "brand_name": "CLINIQUE",
+      "secondary_category": "Masks",
+      "tertiary_category": "Face Masks",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [
+        "DRYNESS"
+      ],
+      "best_for": []
+    },
+    "notes": "Line name with a clear benefit word counts."
+  },
+  {
+    "id": "line_name_lift_neck",
+    "tags": [
+      "no_claim_tag",
+      "line_name"
+    ],
+    "input": {
+      "product_id": "P443812",
+      "product_name": "R45 The Lift 3-Phase Advanced Neck Contouring Treatment",
+      "brand_name": "BeautyBio",
+      "secondary_category": "Treatments",
+      "tertiary_category": "Face Serums",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [
+        "LOSS_OF_FIRMNESS"
+      ],
+      "best_for": []
+    },
+    "notes": "'Lift' on a neck product is firmness."
+  },
+  {
+    "id": "line_name_age_transformer",
+    "tags": [
+      "no_claim_tag",
+      "line_name",
+      "moisturizer_rule"
+    ],
+    "input": {
+      "product_id": "P448563",
+      "product_name": "Clinique Smart Clinical MD Multi-Dimensional Age Transformer Revolumize",
+      "brand_name": "CLINIQUE",
+      "secondary_category": "Moisturizers",
+      "tertiary_category": "Moisturizers",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [
+        "ANTI_AGING",
+        "DRYNESS",
+        "LOSS_OF_FIRMNESS"
+      ],
+      "best_for": []
+    },
+    "notes": "Line name with a clear anti-aging word; 'Revolumize' = restoring plumpness -> LOSS_OF_FIRMNESS; moisturizer -> DRYNESS (product_type)."
+  },
+  {
+    "id": "puffiness_not_in_taxonomy",
+    "tags": [
+      "no_claim_tag",
+      "outside_taxonomy"
+    ],
+    "input": {
+      "product_id": "P257537",
+      "product_name": "All About Eyes Serum De-Puffing Eye Massage",
+      "brand_name": "CLINIQUE",
+      "secondary_category": "Eye Care",
+      "tertiary_category": "Eye Creams & Treatments",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [],
+      "best_for": [
+        "dry",
+        "oily",
+        "combination",
+        "normal"
+      ]
+    },
+    "notes": "Puffiness is not one of the 10 codes."
+  },
+  {
+    "id": "oil_control_not_in_taxonomy",
+    "tags": [
+      "no_claim_tag",
+      "outside_taxonomy",
+      "moisturizer_rule",
+      "best_for"
+    ],
+    "input": {
+      "product_id": "P504810",
+      "product_name": "Priming Moisturizer Balance Oil-Control Gel-Cream",
+      "brand_name": "Glossier",
+      "secondary_category": "Moisturizers",
+      "tertiary_category": "Moisturizers",
+      "highlights": "['Vegan', 'Best for Oily Skin', 'Clean at Sephora', 'Niacinamide', 'Cruelty-Free']"
+    },
+    "expected": {
+      "concern_code": [
+        "DRYNESS"
+      ],
+      "best_for": [
+        "oily"
+      ]
+    },
+    "notes": "Oiliness is not one of the 10 codes; the moisturizer still gets DRYNESS (product_type); Best for Oily Skin -> best_for oily."
+  },
+  {
+    "id": "tag_and_name_same_code",
+    "tags": [
+      "tagged",
+      "both"
+    ],
+    "input": {
+      "product_id": "P385432",
+      "product_name": "Acne Solutions Clinical Clearing Gel",
+      "brand_name": "CLINIQUE",
+      "secondary_category": "Treatments",
+      "tertiary_category": "Blemish & Acne Treatments",
+      "highlights": "['Good for: Acne/Blemishes', 'Salicylic Acid', 'Oil Free', 'Gluten Free', 'Fragrance Free']"
+    },
+    "expected": {
+      "concern_code": [
+        "ACNE_BLEMISHES"
+      ],
+      "best_for": []
+    },
+    "notes": "Tag and name give the same code -> one entry, claim_source both."
+  },
+  {
+    "id": "tag_spf_and_uv",
+    "tags": [
+      "tagged",
+      "sunscreen",
+      "both",
+      "best_for"
+    ],
+    "input": {
+      "product_id": "P311143",
+      "product_name": "SUBLIME DEFENSE Ultra Lightweight UV Defense Fluid SPF 50",
+      "brand_name": "Algenist",
+      "secondary_category": "Sunscreen",
+      "tertiary_category": "Face Sunscreen",
+      "highlights": "['Vegan', 'Hypoallergenic', 'UV Protection', 'SPF', 'Best for Dry, Combo, Normal Skin']"
+    },
+    "expected": {
+      "concern_code": [
+        "SUN_PROTECTION"
+      ],
+      "best_for": [
+        "dry",
+        "combination",
+        "normal"
+      ]
+    },
+    "notes": "Two SPF tags + SPF in the name -> one SUN_PROTECTION entry."
+  },
+  {
+    "id": "tag_reef_safe_spf_plus_antiaging",
+    "tags": [
+      "tagged",
+      "sunscreen"
+    ],
+    "input": {
+      "product_id": "P456410",
+      "product_name": "Squalane + Zinc Sheer Mineral Sunscreen SPF 30 PA +++",
+      "brand_name": "Biossance",
+      "secondary_category": "Sunscreen",
+      "tertiary_category": "Face Sunscreen",
+      "highlights": "['Vegan', 'Clean + Planet Positive', 'Good for: Anti-Aging', 'Fragrance Free', 'Reef Safe SPF', 'Without Parabens']"
+    },
+    "expected": {
+      "concern_code": [
+        "ANTI_AGING",
+        "SUN_PROTECTION"
+      ],
+      "best_for": []
+    },
+    "notes": "'Reef Safe SPF' tag counts; 'Squalane + Zinc' are ingredients."
+  },
+  {
+    "id": "tag_three_codes_name_firming",
+    "tags": [
+      "tagged",
+      "multi_claim",
+      "both"
+    ],
+    "input": {
+      "product_id": "P442537",
+      "product_name": "Liquid Gold Firming Eye Cream",
+      "brand_name": "Alpha-H",
+      "secondary_category": "Eye Care",
+      "tertiary_category": "Eye Creams & Treatments",
+      "highlights": "['AHA/Glycolic Acid', 'Good for: Loss of firmness', 'Good for: Dark Circles', 'Good for: Anti-Aging', 'Cruelty-Free', 'Clean at Sephora']"
+    },
+    "expected": {
+      "concern_code": [
+        "ANTI_AGING",
+        "DARK_CIRCLES",
+        "LOSS_OF_FIRMNESS"
+      ],
+      "best_for": [
+        "dry",
+        "oily",
+        "combination",
+        "normal"
+      ]
+    },
+    "notes": "Three tags; 'Firming' in the name supports the firmness tag."
+  },
+  {
+    "id": "tag_plus_different_name_claim_neck",
+    "tags": [
+      "tagged",
+      "name_adds_code",
+      "moisturizer_rule",
+      "best_for"
+    ],
+    "input": {
+      "product_id": "P449164",
+      "product_name": "ELEVATE Firming & Lifting Neck Cream",
+      "brand_name": "Algenist",
+      "secondary_category": "Moisturizers",
+      "tertiary_category": "Decollete & Neck Creams",
+      "highlights": "['Vegan', 'Retinol', 'Hypoallergenic', 'Good for: Anti-Aging', 'Best for Dry, Combo, Normal Skin']"
+    },
+    "expected": {
+      "concern_code": [
+        "ANTI_AGING",
+        "DRYNESS",
+        "LOSS_OF_FIRMNESS"
+      ],
+      "best_for": [
+        "dry",
+        "combination",
+        "normal"
+      ]
+    },
+    "notes": "Name adds a code the tags do not have (firming on a neck cream)."
+  },
+  {
+    "id": "tag_plus_different_name_claim_antiaging",
+    "tags": [
+      "tagged",
+      "name_adds_code",
+      "moisturizer_rule",
+      "best_for"
+    ],
+    "input": {
+      "product_id": "P384537",
+      "product_name": "GENIUS Ultimate Anti-Aging Cream",
+      "brand_name": "Algenist",
+      "secondary_category": "Moisturizers",
+      "tertiary_category": "Moisturizers",
+      "highlights": "['Vegan', 'Collagen', 'Hypoallergenic', 'Good for: Loss of firmness', 'Best for Dry, Combo, Normal Skin']"
+    },
+    "expected": {
+      "concern_code": [
+        "ANTI_AGING",
+        "DRYNESS",
+        "LOSS_OF_FIRMNESS"
+      ],
+      "best_for": [
+        "dry",
+        "combination",
+        "normal"
+      ]
+    },
+    "notes": "Tag gives firmness; 'Anti-Aging' in the name adds ANTI_AGING."
+  },
+  {
+    "id": "tag_plumping_ignored_name_brightening",
+    "tags": [
+      "tagged",
+      "name_adds_code",
+      "non_claim_tag",
+      "moisturizer_rule",
+      "best_for"
+    ],
+    "input": {
+      "product_id": "P477492",
+      "product_name": "Triple Vitamin C Brightening Bounce Cream Moisturizer",
+      "brand_name": "alpyn beauty",
+      "secondary_category": "Moisturizers",
+      "tertiary_category": "Moisturizers",
+      "highlights": "['Best for Dry Skin', 'Vitamin C', 'Clean + Planet Positive', 'Plumping', 'Good for: Dark spots', 'Cruelty-Free']"
+    },
+    "expected": {
+      "concern_code": [
+        "DARK_SPOTS",
+        "DRYNESS",
+        "DULLNESS_UNEVEN_TEXTURE"
+      ],
+      "best_for": [
+        "dry"
+      ]
+    },
+    "notes": "'Plumping' tag is not in the taxonomy -> ignored; 'Brightening' in the name -> DULLNESS."
+  },
+  {
+    "id": "tag_pores_coined_name",
+    "tags": [
+      "tagged",
+      "both",
+      "coined_name"
+    ],
+    "input": {
+      "product_id": "P505023",
+      "product_name": "The POREfessional Deep Retreat Pore-Clearing Clay Mask",
+      "brand_name": "Benefit Cosmetics",
+      "secondary_category": "Masks",
+      "tertiary_category": "Face Masks",
+      "highlights": "['Good for: Dullness/Uneven Texture', 'Good for: Pores']"
+    },
+    "expected": {
+      "concern_code": [
+        "DULLNESS_UNEVEN_TEXTURE",
+        "PORES"
+      ],
+      "best_for": []
+    },
+    "notes": "'POREfessional' is a coined line name; 'Pore-Clearing' supports the pores tag."
+  },
+  {
+    "id": "tag_only_name_has_nothing",
+    "tags": [
+      "tagged",
+      "highlight_only",
+      "moisturizer_rule",
+      "best_for"
+    ],
+    "input": {
+      "product_id": "P439055",
+      "product_name": "GENIUS Sleeping Collagen Moisturizer",
+      "brand_name": "Algenist",
+      "secondary_category": "Moisturizers",
+      "tertiary_category": "Moisturizers",
+      "highlights": "['Vegan', 'Good for: Loss of firmness', 'Collagen', 'Hypoallergenic', 'Without Parabens', 'Best for Dry, Combo, Normal Skin']"
+    },
+    "expected": {
+      "concern_code": [
+        "DRYNESS",
+        "LOSS_OF_FIRMNESS"
+      ],
+      "best_for": [
+        "dry",
+        "combination",
+        "normal"
+      ]
+    },
+    "notes": "Tag gives firmness; Collagen is an ingredient; moisturizer -> DRYNESS (product_type); Best for -> dry, combination, normal."
+  },
+  {
+    "id": "acne_bar_face_body",
+    "tags": [
+      "no_claim_tag",
+      "clear_claim"
+    ],
+    "input": {
+      "product_id": "t_acne_bar",
+      "product_name": "Acne Solutions Cleansing Bar For Face and Body",
+      "brand_name": "CLINIQUE",
+      "secondary_category": "Cleansers",
+      "tertiary_category": "Face Wash & Cleansers",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [
+        "ACNE_BLEMISHES"
+      ],
+      "best_for": [
+        "dry",
+        "oily",
+        "combination",
+        "normal"
+      ]
+    },
+    "notes": "Acne word in the name -> ACNE_BLEMISHES; no Best for tag, expected all skin types (face and body cleanser)."
+  },
+  {
+    "id": "retinol_resurfacing_serum",
+    "tags": [
+      "no_claim_tag",
+      "clear_claim"
+    ],
+    "input": {
+      "product_id": "t_retinol_serum",
+      "product_name": "DermalQuench +Retinol Advanced Resurfacing Treatment",
+      "brand_name": "Kate Somerville",
+      "secondary_category": "Treatments",
+      "tertiary_category": "Face Serums",
+      "highlights": null
+    },
+    "expected": {
+      "concern_code": [
+        "ANTI_AGING"
+      ],
+      "best_for": [
+        "dry",
+        "oily",
+        "combination",
+        "normal"
+      ]
+    },
+    "notes": "Retinol in the name -> ANTI_AGING; no Best for tag, expected dry."
+  }
+]

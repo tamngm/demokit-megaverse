@@ -35,6 +35,7 @@ class Task:
     output_schema: dict
     s3_prefix: str
     athena_table: str
+    web_search_max_uses: int = 0      # task.yaml optional key: > 0 lets Claude search the web, at most N times per row
 
     def output_prefix(self, sample: bool) -> str:
         """S3 folder of the batch results, or of the sample results (same folder + '_sample')."""
@@ -98,6 +99,7 @@ def load_task(ref: str) -> Task:
         output_schema=json.loads((folder / 'output_schema.json').read_text(encoding='utf-8')),
         s3_prefix=s3_prefix,
         athena_table=athena_table,
+        web_search_max_uses=int(spec.get('web_search_max_uses', 0)),
     )
 
 
